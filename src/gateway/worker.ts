@@ -1,6 +1,18 @@
-import { type Pool, type Transaction, withTransaction } from '../db.ts';
+import { createPool, type Pool, type Transaction, withTransaction } from '../db.ts';
 
 const INTERVAL_MS = 200;
+
+/**
+ * The deliveries have their own connection, so a burst of purchases never puts them at the end of the queue.
+ * Their commits do not wait for the disk: if the database stops at that moment, the answer is still
+ * due and is delivered again. The timeout turns a stuck delivery into a new attempt.
+ */
+const createWorkerPool = (databaseUrl: string): Pool =>
+  createPool(databaseUrl, {
+    max: 1,
+    connectionTimeoutMillis: 2_000,
+    options: '-c synchronous_commit=off -c statement_timeout=2000',
+  });
 
 /** Records the answer that the gateway will deliver, in the same transaction as the ticket. */
 export async function scheduleAnswer(
@@ -39,7 +51,8 @@ function settleNext(pool: Pool): Promise<boolean> {
 }
 
 /** Starts the delivery of the answers. Returns the function that stops it. */
-export function startGatewayWorker(pool: Pool, onError: (error: unknown) => void): () => Promise<void> {
+export function startGatewayWorker(databaseUrl: string, onError: (error: unknown) => void): () => Promise<void> {
+  const pool = createWorkerPool(databaseUrl);
   let stopped = false;
   let timer: NodeJS.Timeout;
   let running: Promise<void> = Promise.resolve();
@@ -63,5 +76,6 @@ export function startGatewayWorker(pool: Pool, onError: (error: unknown) => void
     stopped = true;
     clearTimeout(timer);
     await running;
+    await pool.end();
   };
 }

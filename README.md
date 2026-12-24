@@ -93,10 +93,10 @@ A prova:
 ### Resposta assíncrona do gateway
 
 1. A transação da compra grava o ingresso pendente e a resposta futura do gateway, com a hora de entrega. A requisição responde logo depois.
-2. Um laço no processo busca a cada 200 ms as respostas vencidas, com `FOR UPDATE SKIP LOCKED`.
+2. Um laço no processo busca a cada 200 ms as respostas vencidas, com `FOR UPDATE SKIP LOCKED`. Ele tem conexão própria, e o commit dele não espera o disco.
 3. A resposta só muda ingresso `pending`. Uma resposta que chega depois do cancelamento não muda nada.
 
-A hora fica no banco, então um reinício não perde respostas. O número do cartão não é gravado. Os atrasos padrão são de 2 a 4,5 s e de 31 a 38 s, dentro das faixas do brief. `GATEWAY_FAST_MS` e `GATEWAY_SLOW_MS` encurtam os atrasos só nos gates.
+A hora fica no banco, então um reinício não perde respostas. O número do cartão não é gravado. Os atrasos padrão são de 2 a 4 s e de 31 a 38 s, dentro das faixas do brief. `GATEWAY_FAST_MS` e `GATEWAY_SLOW_MS` encurtam os atrasos só nos gates.
 
 ### Avaliação isolada do implementador
 

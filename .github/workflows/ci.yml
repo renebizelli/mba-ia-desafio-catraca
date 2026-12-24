@@ -22,6 +22,8 @@ jobs:
       - run: npm run up
       - run: npm run seed
       - run: npm run flow
+      - if: failure()
+        run: docker compose logs --tail 200
       - run: npm run down
       - name: Nothing is left running
         run: |

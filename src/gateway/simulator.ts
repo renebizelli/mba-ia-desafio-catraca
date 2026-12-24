@@ -17,7 +17,7 @@ function readRange(name: string, standard: Range): Range {
 }
 
 // The brief asks for 2 to 5 s and 30 to 40 s. The margin covers the polling and the network.
-const FAST = readRange('GATEWAY_FAST_MS', [2_000, 4_500]);
+const FAST = readRange('GATEWAY_FAST_MS', [2_000, 4_000]);
 const SLOW = readRange('GATEWAY_SLOW_MS', [31_000, 38_000]);
 
 const BEHAVIOUR: Record<string, { approved: boolean; range: Range }> = {
