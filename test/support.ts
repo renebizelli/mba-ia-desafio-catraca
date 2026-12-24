@@ -64,9 +64,21 @@ export interface TestContext {
   participant(): Promise<Browser>;
 }
 
-/** Starts the app against the gates database. Every test creates its own data. */
+/** Creates an empty database, so test files do not see each other's data or gateway answers. */
+async function createDatabase(serverUrl: string): Promise<string> {
+  const name = `test_${unique()}`;
+  const server = createPool(serverUrl);
+  await server.query(`CREATE DATABASE ${name}`);
+  await server.end();
+  const url = new URL(serverUrl);
+  url.pathname = `/${name}`;
+  return url.href;
+}
+
+/** Starts the app with its own database. */
 export async function startApp(): Promise<TestContext> {
-  const config = loadConfig();
+  const loaded = loadConfig();
+  const config = { ...loaded, databaseUrl: await createDatabase(loaded.databaseUrl) };
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
   await seed(pool);
@@ -126,4 +138,43 @@ export async function createPublished(organizer: Browser, changes: Partial<Event
   const id = await createDraft(organizer, changes);
   await organizer.post(`${manageUrl(id)}/publicar`);
   return id;
+}
+
+export const CARD = {
+  approved: '4000000000000001',
+  declined: '4000000000000002',
+  slowApproved: '4000000000000003',
+  slowDeclined: '4000000000000004',
+};
+
+/** Buys on the storefront. Returns the reply of the purchase. */
+export function buy(browser: Browser, eventId: string, cardNumber = CARD.approved): Promise<Reply> {
+  return browser.post(`/eventos/${eventId}/comprar`, { cardNumber });
+}
+
+export interface StoredTicket {
+  id: string;
+  code: string;
+  status: string;
+  price: number;
+}
+
+/** The tickets of an event, from the oldest to the newest. */
+export async function ticketsOf(pool: Pool, eventId: string): Promise<StoredTicket[]> {
+  const { rows } = await pool.query<StoredTicket>(
+    'SELECT id, code, status, price_cents AS price FROM tickets WHERE event_id = $1 ORDER BY created_at, id',
+    [eventId],
+  );
+  return rows;
+}
+
+/** Waits until no ticket of the event is pending. */
+export async function settled(pool: Pool, eventId: string): Promise<StoredTicket[]> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    const tickets = await ticketsOf(pool, eventId);
+    if (tickets.every((ticket) => ticket.status !== 'pending')) return tickets;
+    if (Date.now() > deadline) throw new Error('The gateway did not answer in time');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }

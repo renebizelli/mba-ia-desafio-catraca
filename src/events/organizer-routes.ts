@@ -16,6 +16,9 @@ function editEvent(pool: Pool, id: string, data: EventData): Promise<{ status: n
   return withTransaction(pool, async (tx) => {
     const current = await lockEvent(tx, id);
     if (current?.status === 'cancelled') return { status: 409, error: CANCELLED };
+    if (current && data.capacity < current.occupiedSeats) {
+      return { status: 422, error: `A lotação não pode ser menor que as vagas ocupadas (${current.occupiedSeats}).` };
+    }
     await updateEvent(tx, id, data);
     return null;
   });

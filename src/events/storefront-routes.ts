@@ -1,11 +1,14 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { User } from '../accounts/repository.ts';
 import type { Pool } from '../db.ts';
 import { html, type SafeHtml } from '../http/html.ts';
-import { sendNotFound, sendPage } from '../http/page.ts';
+import { errorBox, sendNotFound, sendPage } from '../http/page.ts';
 import type { EventParams } from './access.ts';
 import { formatDisplay } from './dates.ts';
 import { formatMoney } from './money.ts';
 import { type EventRow, findOnSale, listOnSale } from './repository.ts';
+
+export const SOLD_OUT = 'Ingressos esgotados';
 
 function eventDetails(event: EventRow): SafeHtml {
   return html`<dl>
@@ -13,14 +16,35 @@ function eventDetails(event: EventRow): SafeHtml {
   <dt>Local</dt><dd>${event.venue}</dd>
   <dt>Preço</dt><dd>${formatMoney(event.priceCents)}</dd>
   <dt>Vagas disponíveis</dt><dd>${event.availableSeats}</dd>
-</dl>`;
+</dl>
+${event.availableSeats === 0 && html`<p><strong>${SOLD_OUT}</strong></p>`}`;
 }
 
-/** The public page of an event on sale. */
-export function sendEventPage(request: FastifyRequest, reply: FastifyReply, event: EventRow): FastifyReply {
+function purchaseSection(event: EventRow, user: User | null): SafeHtml | false {
+  if (event.availableSeats === 0) return false;
+  if (!user) return html`<p><a href="/entrar">Entre</a> ou <a href="/cadastro">crie uma conta</a> para comprar.</p>`;
+  return user.role === 'participant' && html`<section>
+  <h2>Comprar ingresso</h2>
+  <form method="post" action="/eventos/${event.id}/comprar">
+    <label>Número do cartão (16 dígitos) <input name="cardNumber" inputmode="numeric" autocomplete="off" required></label>
+    <button>Comprar</button>
+  </form>
+</section>`;
+}
+
+/** The public page of an event on sale, with the reason when a purchase was rejected. */
+export function sendEventPage(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  event: EventRow,
+  rejection?: { status: number; error: string },
+): FastifyReply {
   return sendPage(request, reply, {
     title: event.name,
-    body: html`<section>${eventDetails(event)}</section>`,
+    status: rejection?.status ?? 200,
+    body: html`${errorBox(rejection?.error)}
+<section>${eventDetails(event)}</section>
+${purchaseSection(event, request.user)}`,
   });
 }
 
