@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run gates
+
+  clean-clone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run up
+      - run: npm run seed
+      - run: npm run down
+      - name: Nothing is left running
+        run: |
+          ! curl -sf http://localhost:3080/health
+          test -z "$(docker ps -q --filter label=com.docker.compose.project=catraca)"
+      - run: npm run up
+      - run: npm run down

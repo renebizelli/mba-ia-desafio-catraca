@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "fsync=off", "-c", "max_connections=300"]
+    environment:
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+      POSTGRES_DB: catraca
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catraca"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  gates:
+    build:
+      context: .
+      target: gates
+    init: true
+    environment:
+      DATABASE_URL: postgres://catraca:catraca@db:5432/catraca
+      PARTNER_API_KEY: chave-de-teste
+      GATEWAY_FAST_MS: 100-200
+      GATEWAY_SLOW_MS: 1500-2000
+    depends_on:
+      db:
+        condition: service_healthy
