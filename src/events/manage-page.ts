@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { CheckInResult } from '../checkin/check-in.ts';
+import { checkInSection } from '../checkin/section.ts';
 import { html, type SafeHtml } from '../http/html.ts';
 import { errorBox, noticeBox, sendPage } from '../http/page.ts';
 import { formatDisplay } from './dates.ts';
@@ -24,6 +26,8 @@ export interface ManagePageState {
   error?: string;
   /** The rejected edit, to show again what the person typed. */
   form?: EventFormValues;
+  /** The answer to a check-in attempt. */
+  checkIn?: CheckInResult;
 }
 
 export const managePath = (eventId: string): string => `/organizador/eventos/${eventId}`;
@@ -72,6 +76,7 @@ export function sendManagePage(
 ${errorBox(state.error)}
 ${!state.error && noticeBox(notice)}
 ${summarySection(event)}
+${checkInSection(`${managePath(event.id)}/check-in`, state.checkIn)}
 ${publishSection(event)}
 ${editSection(event, state.form)}`,
   });
