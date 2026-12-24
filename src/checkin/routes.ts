@@ -15,6 +15,6 @@ export async function checkInRoutes(area: FastifyInstance, { pool }: { pool: Poo
     const event = await findOwnedEvent(pool, request);
     if (!event) return sendNotFound(request, reply);
     const result = await checkIn(pool, event.id, field(request, 'code'));
-    return sendManagePage(request, reply, event, { checkIn: result });
+    return sendManagePage(pool, request, reply, { checkIn: result });
   });
 }

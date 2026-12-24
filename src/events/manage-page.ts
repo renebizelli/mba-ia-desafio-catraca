@@ -1,8 +1,12 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { CheckInResult } from '../checkin/check-in.ts';
 import { checkInSection } from '../checkin/section.ts';
+import { loadDashboard } from '../dashboard/dashboard.ts';
+import { dashboardSection } from '../dashboard/section.ts';
+import type { Db } from '../db.ts';
 import { html, type SafeHtml } from '../http/html.ts';
-import { errorBox, noticeBox, sendPage } from '../http/page.ts';
+import { errorBox, noticeBox, sendNotFound, sendPage } from '../http/page.ts';
+import { findOwnedEvent } from './access.ts';
 import { formatDisplay } from './dates.ts';
 import { type EventFormValues, renderForm, toForm } from './event-form.ts';
 import { formatMoney } from './money.ts';
@@ -69,13 +73,16 @@ function cancelSection(event: EventRow): SafeHtml | false {
 </section>`;
 }
 
-/** The management page of one event. The caller already checked the owner. */
-export function sendManagePage(
+/** The management page of the event of the route, read now, or 404 when the person does not own it. */
+export async function sendManagePage(
+  db: Db,
   request: FastifyRequest,
   reply: FastifyReply,
-  event: EventRow,
   state: ManagePageState = {},
-): FastifyReply {
+): Promise<FastifyReply> {
+  const event = await findOwnedEvent(db, request);
+  if (!event) return sendNotFound(request, reply);
+  const dashboard = await loadDashboard(db, event.id);
   const { ok = '' } = request.query as { ok?: string };
   const notice = Object.hasOwn(NOTICES, ok) ? NOTICES[ok] : null;
   return sendPage(request, reply, {
@@ -85,6 +92,7 @@ export function sendManagePage(
 ${errorBox(state.error)}
 ${!state.error && noticeBox(notice)}
 ${summarySection(event)}
+${dashboardSection(dashboard)}
 ${checkInSection(`${managePath(event.id)}/check-in`, state.checkIn)}
 ${publishSection(event)}
 ${editSection(event, state.form)}

@@ -14,6 +14,7 @@ Critérios: F07-C1 a F07-C3 e X14 a X21. Consome de F02: página de gestão e do
 - **Check-ins**: só ingressos `confirmed` com `checked_in_at`. O ingresso estornado que entrou não conta.
 - **Vagas**: usa `OCCUPIED_SEATS_SQL`, a mesma conta da compra e da API. Evento cancelado mostra 0.
 - **Canal**: a consulta não separa vitrine e API.
+- **Página sempre atual**: `sendManagePage` lê o evento e o painel na hora de montar a página. A resposta de um check-in ou de uma edição recusada já mostra os números novos.
 - **Tela**: seção "Painel" na página de gestão, com os rótulos exatos da R12, sempre visível.
 
 ## Integração

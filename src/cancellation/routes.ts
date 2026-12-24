@@ -17,8 +17,6 @@ export async function cancellationRoutes(area: FastifyInstance, { pool }: { pool
     if ((await cancelEvent(pool, event.id)) === 'cancelled') {
       return reply.redirect(`${managePath(event.id)}?ok=cancelado`, 303);
     }
-    // Read again: the event may have changed while the transaction waited for the lock.
-    const current = (await findOwnedEvent(pool, request))!;
-    return sendManagePage(request, reply, current, { status: 409, error: NOT_PUBLISHED });
+    return sendManagePage(pool, request, reply, { status: 409, error: NOT_PUBLISHED });
   });
 }
