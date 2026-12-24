@@ -49,7 +49,7 @@ Cada pasta de feature tem `spec.md`, `plan.md`, `contract.md` e `reports/`.
 | --- | --- | --- | --- |
 | F01 Contas e acesso | [F01-contas-e-acesso](docs/features/F01-contas-e-acesso) | 1 | [1](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/1) |
 | F02 Eventos e vitrine | [F02-eventos-e-vitrine](docs/features/F02-eventos-e-vitrine) | 2 | [2](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/2) |
-| F03 Compra, vagas e gateway | [F03-compra-e-gateway](docs/features/F03-compra-e-gateway) | 3 | [3](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/3) |
+| F03 Compra, vagas e gateway | [F03-compra-e-gateway](docs/features/F03-compra-e-gateway) | 3 | [3](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/3) e correção [8](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/8) |
 | F04 API de parceiros | [F04-api-de-parceiros](docs/features/F04-api-de-parceiros) | 4, paralela | [6](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/6) |
 | F05 Check-in | [F05-check-in](docs/features/F05-check-in) | 4, paralela | [4](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/4) |
 | F06 Cancelamento de evento | [F06-cancelamento](docs/features/F06-cancelamento) | 4, paralela | [5](https://github.com/renebizelli/mba-ia-desafio-catraca/pull/5) |
