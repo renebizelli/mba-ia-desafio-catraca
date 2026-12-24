@@ -80,7 +80,8 @@ test('F06-C3 a cancelled event is not edited, published or cancelled again', asy
   await cancel(organizer, eventId);
 
   const page = (await organizer.get(manageUrl(eventId))).body;
-  assert.doesNotMatch(page, /<form method="post" action="\/organizador/);
+  // The check-in form stays: R10 has a message for cancelled events.
+  assert.doesNotMatch(page, /action="[^"]*\/(editar|publicar|cancelar)"/);
 
   const replies = [
     await organizer.post(`${manageUrl(eventId)}/editar`, eventForm({ name: 'Mudado' })),
