@@ -16,3 +16,6 @@ As três rotas do contrato fixo, em `src/partner/routes.ts`: `GET /api/partner/e
 - **Comprador**: `buyerId` nulo; o e-mail fica no ingresso.
 - **`startsAt`**: ISO 8601 com `-03:00`, sem milissegundos, por `formatIso` de `src/events/dates.ts`.
 - **Identificador estranho** (longo, com `%00`, com espaço) responde `404`, nunca `500`.
+- **URL mal codificada ou longa demais** (acréscimo da implementação): o Fastify recusa essa URL antes de qualquer plugin, com `400` ou `414`, sem passar pela chave. Por isso `src/app.ts` liga `frameworkErrors`. Sob `/api/partner/`, ele confere a chave e responde `404`, mesmo na compra com corpo inválido. Fora do prefixo, a resposta do Fastify não muda.
+- **Rota desconhecida** sob o prefixo, com a chave certa, responde `404` com `not_found`. Falha interna responde `500` com `internal_error`. O brief não define esses dois casos.
+- **E-mail**: passa por `normalizeEmail` e `isValidEmail` de F01. E-mail com o caractere NUL é mal formado, porque o banco não o aceita.
