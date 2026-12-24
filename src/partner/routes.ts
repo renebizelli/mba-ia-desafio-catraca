@@ -1,0 +1,48 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+export const PARTNER_PREFIX = '/api/partner';
+
+const sendError = (reply: FastifyReply, status: number, error: string): FastifyReply =>
+  reply.code(status).send({ error });
+
+const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
+
+/** Compares in constant time. The hashes make both sides the same length. */
+function hasKey(request: FastifyRequest, apiKey: string): boolean {
+  const given = request.headers['x-api-key'];
+  return typeof given === 'string' && timingSafeEqual(digest(given), digest(apiKey));
+}
+
+/** The partner API: JSON only, with its own key and its own errors. */
+export async function partnerRoutes(api: FastifyInstance, { apiKey }: { apiKey: string }): Promise<void> {
+  // onRequest runs before the body is read, also for unknown routes of the prefix.
+  api.addHook('onRequest', async (request, reply) => {
+    if (!hasKey(request, apiKey)) return sendError(reply, 401, 'unauthorized');
+  });
+  api.setNotFoundHandler((_request, reply) => sendError(reply, 404, 'not_found'));
+  api.setErrorHandler<FastifyError>((error, request, reply) => {
+    // A 4xx here comes from reading the body: broken JSON, wrong content type, too large.
+    if (error.statusCode && error.statusCode < 500) return sendError(reply, 422, 'invalid_request');
+    request.log.error(error);
+    return sendError(reply, 500, 'internal_error');
+  });
+}
+
+const notFoundCode = (url: string): string => {
+  if (url.startsWith(`${PARTNER_PREFIX}/tickets/`)) return 'ticket_not_found';
+  if (url.startsWith(`${PARTNER_PREFIX}/events/`)) return 'event_not_available';
+  return 'not_found';
+};
+
+/**
+ * Fastify rejects a malformed or too long URL before any plugin runs. In the partner API
+ * that URL is an unknown id: the key is checked and the answer is 404. Elsewhere nothing changes.
+ */
+export function partnerFrameworkErrors(apiKey: string) {
+  return (error: FastifyError, request: FastifyRequest, reply: FastifyReply): void => {
+    if (!request.url.startsWith(`${PARTNER_PREFIX}/`)) reply.send(error);
+    else if (!hasKey(request, apiKey)) sendError(reply, 401, 'unauthorized');
+    else sendError(reply, 404, notFoundCode(request.url));
+  };
+}

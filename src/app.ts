@@ -10,6 +10,7 @@ import { startGatewayWorker } from './gateway/worker.ts';
 import { html } from './http/html.ts';
 import { sendNotFound, sendPage } from './http/page.ts';
 import { loadSessions } from './http/session.ts';
+import { PARTNER_PREFIX, partnerFrameworkErrors, partnerRoutes } from './partner/routes.ts';
 import { participantRoutes } from './tickets/routes.ts';
 
 /** Routes for people: HTML pages with a session. */
@@ -35,10 +36,14 @@ async function registerWeb(web: FastifyInstance, pool: Pool): Promise<void> {
   await web.register(participantRoutes, { pool });
 }
 
-export async function buildApp(_config: Config, pool: Pool, options: { logger?: boolean } = {}): Promise<FastifyInstance> {
-  const app = Fastify({ logger: options.logger ?? false });
+export async function buildApp(config: Config, pool: Pool, options: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: options.logger ?? false,
+    frameworkErrors: partnerFrameworkErrors(config.partnerApiKey),
+  });
   app.get('/health', { logLevel: 'silent' }, async () => ({ status: 'ok' }));
   await app.register((web) => registerWeb(web, pool));
+  await app.register(partnerRoutes, { prefix: PARTNER_PREFIX, apiKey: config.partnerApiKey });
   const stopGateway = startGatewayWorker(pool, (error) => app.log.error(error));
   app.addHook('onClose', stopGateway);
   await app.ready();
