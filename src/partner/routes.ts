@@ -5,6 +5,7 @@ import type { Pool } from '../db.ts';
 import { formatIso } from '../events/dates.ts';
 import { listOnSale } from '../events/repository.ts';
 import { isValidCardNumber, purchaseTicket } from '../tickets/purchase.ts';
+import { findTicketById } from '../tickets/repository.ts';
 
 export const PARTNER_PREFIX = '/api/partner';
 
@@ -65,6 +66,14 @@ export async function partnerRoutes(api: FastifyInstance, { pool, apiKey }: { po
     if (!result.ok) return sendError(reply, result.reason === 'sold_out' ? 409 : 404, result.reason);
     const { id, code, status } = result.ticket;
     return reply.code(202).send({ ticketId: id, code, status });
+  });
+
+  api.get<{ Params: { ticketId: string } }>('/tickets/:ticketId', async (request, reply) => {
+    const { ticketId } = request.params;
+    const ticket = isStorable(ticketId) ? await findTicketById(pool, ticketId) : null;
+    if (!ticket) return sendError(reply, 404, 'ticket_not_found');
+    const { id, code, eventId, status, checkedInAt } = ticket;
+    return { ticketId: id, code, eventId, status, checkedIn: checkedInAt !== null };
   });
 }
 
