@@ -97,3 +97,33 @@ export async function startApp(): Promise<TestContext> {
     },
   };
 }
+
+export interface EventInput {
+  name: string;
+  venue: string;
+  startsAt: string;
+  capacity: string;
+  price: string;
+}
+
+/** A valid event form, 30 days from now. */
+export function eventForm(changes: Partial<EventInput> = {}): EventInput & Record<string, string> {
+  const startsAt = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 16);
+  return { name: `Show ${unique()}`, venue: 'Bar do Zé', startsAt, capacity: '10', price: '100,00', ...changes };
+}
+
+export const manageUrl = (eventId: string): string => `/organizador/eventos/${eventId}`;
+
+/** Creates an event through the organizer's form and returns its id. */
+export async function createDraft(organizer: Browser, changes: Partial<EventInput> = {}): Promise<string> {
+  const reply = await organizer.post('/organizador/eventos', eventForm(changes));
+  const id = /eventos\/(evt_\w+)/.exec(reply.location ?? '')?.[1];
+  if (!id) throw new Error(`Event not created: ${reply.status}`);
+  return id;
+}
+
+export async function createPublished(organizer: Browser, changes: Partial<EventInput> = {}): Promise<string> {
+  const id = await createDraft(organizer, changes);
+  await organizer.post(`${manageUrl(id)}/publicar`);
+  return id;
+}
