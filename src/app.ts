@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie';
 import formbody from '@fastify/formbody';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { registerAccountRoutes } from './accounts/routes.ts';
+import { cancellationRoutes } from './cancellation/routes.ts';
 import { checkInRoutes } from './checkin/routes.ts';
 import type { Config } from './config.ts';
 import type { Pool } from './db.ts';
@@ -35,6 +36,7 @@ async function registerWeb(web: FastifyInstance, pool: Pool): Promise<void> {
   await web.register(organizerEventRoutes, { pool });
   await web.register(checkInRoutes, { pool });
   await web.register(participantRoutes, { pool });
+  await web.register(cancellationRoutes, { pool });
 }
 
 export async function buildApp(_config: Config, pool: Pool, options: { logger?: boolean } = {}): Promise<FastifyInstance> {
