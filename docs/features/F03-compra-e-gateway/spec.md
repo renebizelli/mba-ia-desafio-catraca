@@ -26,9 +26,13 @@ A prova é um teste que repete a rajada de 30 compras em 10 eventos novos, com c
 2. Um laço no processo da aplicação busca a cada 200 ms as linhas vencidas, com `FOR UPDATE SKIP LOCKED`.
 3. A baixa é `UPDATE tickets ... WHERE id = $1 AND status = 'pending'`. Uma resposta atrasada não encontra o ingresso pendente e não muda nada.
 
+A baixa tem uma conexão só dela, fora do conjunto usado pelas compras. Assim uma rajada não a deixa no fim da fila. O commit da baixa não espera o disco (`synchronous_commit = off`): se o banco cair nesse instante, a resposta continua vencida e é entregue de novo. O commit da compra continua esperando o disco.
+
+Esta decisão veio depois do primeiro merge. O CI em Linux mostrou uma confirmação que passou de 5 s com o disco ocupado.
+
 A hora fica no banco, então um reinício não perde nenhuma resposta. O número do cartão não é gravado: só o resultado que ele produz.
 
-Os atrasos padrão ficam dentro das faixas do brief, com folga: 2,0 a 4,5 s e 31 a 38 s. `GATEWAY_FAST_MS` e `GATEWAY_SLOW_MS` (formato `min-max`) mudam os atrasos só nos testes.
+Os atrasos padrão ficam dentro das faixas do brief, com folga: 2,0 a 4,0 s e 31 a 38 s. `GATEWAY_FAST_MS` e `GATEWAY_SLOW_MS` (formato `min-max`) mudam os atrasos só nos testes.
 
 ## Código do ingresso
 

@@ -81,7 +81,7 @@ test('F03-C6 simultaneous purchases never exceed the capacity', async () => {
 });
 
 test('F03-C8 an answer that was due while the product was off is delivered later', async () => {
-  const { app, pool, organizerA, participant } = await startApp();
+  const { app, pool, config, organizerA, participant } = await startApp();
   const eventId = await createPublished(await organizerA());
   await buy(await participant(), eventId);
   await app.close();
@@ -89,10 +89,21 @@ test('F03-C8 an answer that was due while the product was off is delivered later
   assert.equal((await ticketsOf(pool, eventId))[0]!.status, 'pending');
 
   const errors: unknown[] = [];
-  const stop = startGatewayWorker(pool, (error) => errors.push(error));
+  const stop = startGatewayWorker(config.databaseUrl, (error) => errors.push(error));
   assert.equal((await settled(pool, eventId))[0]!.status, 'confirmed');
   await stop();
   assert.deepEqual(errors, []);
+});
+
+test('F03-C3 answers arrive while every connection of the purchases is busy', async () => {
+  const ana = await ctx.participant();
+  const eventId = await createPublished(organizer);
+  await buy(ana, eventId);
+  const busy = await Promise.all(Array.from({ length: 20 }, () => ctx.pool.connect()));
+  await setTimeout(800);
+  const { rows } = await busy[0]!.query('SELECT status FROM tickets WHERE event_id = $1', [eventId]);
+  for (const connection of busy) connection.release();
+  assert.deepEqual(rows, [{ status: 'confirmed' }]);
 });
 
 test('X03 drafts and cancelled events do not sell', async () => {
