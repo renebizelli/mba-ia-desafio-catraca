@@ -1,0 +1,26 @@
+{
+  "name": "catraca",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Venda de ingressos para eventos pequenos",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "up": "node scripts/up.mjs",
+    "down": "node scripts/down.mjs",
+    "reset": "node scripts/down.mjs --volumes",
+    "seed": "node scripts/seed.mjs",
+    "gates": "node scripts/gates.mjs"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/formbody": "9.0.2",
+    "fastify": "5.12.10",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24",
+    "@types/pg": "8.23.1",
+    "typescript": "7.1.2"
+  }
+}
