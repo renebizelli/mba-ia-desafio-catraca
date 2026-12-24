@@ -11,6 +11,7 @@ Só exigem Docker e Node LTS. Não rode `npm install` para usar o produto.
 | `npm run up` | Sobe o produto com a seed em `http://localhost:3080` |
 | `npm run down` | Derruba tudo que a subida iniciou. Os dados ficam no volume |
 | `npm run gates` | Valida a documentação, confere os tipos e roda os testes em um ambiente separado |
+| `npm run flow` | Roda os passos 2 a 16 do fluxo do avaliador contra o produto que está no ar (cerca de 1 minuto) |
 | `npm run seed` | Roda a seed de novo no produto que está no ar |
 | `npm run reset` | Derruba e apaga os dados |
 

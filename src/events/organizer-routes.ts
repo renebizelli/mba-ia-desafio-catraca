@@ -71,22 +71,19 @@ ${events.map((event) => html`<div class="card">
     return reply.redirect(`${managePath(id)}?ok=criado`, 303);
   });
 
-  area.get('/organizador/eventos/:id', async (request, reply) => {
-    const event = await findOwnedEvent(pool, request);
-    return event ? sendManagePage(request, reply, event) : sendNotFound(request, reply);
-  });
+  area.get('/organizador/eventos/:id', (request, reply) => sendManagePage(pool, request, reply));
 
   area.post('/organizador/eventos/:id/editar', async (request, reply) => {
     const event = await findOwnedEvent(pool, request);
     if (!event) return sendNotFound(request, reply);
-    if (event.status === 'cancelled') return sendManagePage(request, reply, event, { status: 409, error: CANCELLED });
+    if (event.status === 'cancelled') return sendManagePage(pool, request, reply, { status: 409, error: CANCELLED });
 
     const form = readForm(request);
     const result = validateForm(form, new Date());
-    if (!result.ok) return sendManagePage(request, reply, event, { status: 422, error: result.error, form });
+    if (!result.ok) return sendManagePage(pool, request, reply, { status: 422, error: result.error, form });
 
     const rejection = await editEvent(pool, event.id, result.data);
-    if (rejection) return sendManagePage(request, reply, event, { ...rejection, form });
+    if (rejection) return sendManagePage(pool, request, reply, { ...rejection, form });
     return reply.redirect(`${managePath(event.id)}?ok=editado`, 303);
   });
 
@@ -94,7 +91,7 @@ ${events.map((event) => html`<div class="card">
     const event = await findOwnedEvent(pool, request);
     if (!event) return sendNotFound(request, reply);
     const error = await publishEvent(pool, event.id);
-    if (error) return sendManagePage(request, reply, event, { status: 409, error });
+    if (error) return sendManagePage(pool, request, reply, { status: 409, error });
     return reply.redirect(`${managePath(event.id)}?ok=publicado`, 303);
   });
 }
