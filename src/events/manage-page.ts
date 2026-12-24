@@ -17,6 +17,7 @@ const NOTICES: Record<string, string> = {
   criado: 'Evento criado como rascunho.',
   editado: 'Evento atualizado.',
   publicado: 'Evento publicado.',
+  cancelado: 'O cancelamento foi concluído.',
 };
 
 export interface ManagePageState {
@@ -56,6 +57,14 @@ function editSection(event: EventRow, form: EventFormValues | undefined): SafeHt
 </section>`;
 }
 
+function cancelSection(event: EventRow): SafeHtml | false {
+  return event.status === 'published' && html`<section>
+  <h2>Cancelar evento</h2>
+  <p>Os ingressos confirmados são estornados e os pendentes são cancelados. Esta ação não pode ser desfeita.</p>
+  <form method="post" action="${managePath(event.id)}/cancelar"><button>Cancelar evento</button></form>
+</section>`;
+}
+
 /** The management page of one event. The caller already checked the owner. */
 export function sendManagePage(
   request: FastifyRequest,
@@ -73,6 +82,7 @@ ${errorBox(state.error)}
 ${!state.error && noticeBox(notice)}
 ${summarySection(event)}
 ${publishSection(event)}
-${editSection(event, state.form)}`,
+${editSection(event, state.form)}
+${cancelSection(event)}`,
   });
 }
