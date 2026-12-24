@@ -158,7 +158,7 @@ X19, X20 e X21 não são setas: são encontros entre features da mesma wave. Ele
 - Rascunho não é cancelado: a R11 fala de evento publicado.
 - Só participante compra na vitrine. Organizador logado vê a vitrine, sem o formulário de compra.
 - O código do ingresso aceita minúsculas e espaços nas pontas no check-in.
-- O brief não limita a venda depois do início do evento. O produto não cria esse limite.
+- O brief não limita a venda depois do início do evento. O produto não cria esse limite. Pelo mesmo motivo, um rascunho com a data vencida pode ser publicado: a R01 fala de criar e editar.
 
 ## 8. Fora de escopo
 

@@ -1,12 +1,12 @@
 {
   "updatedAt": "2026-12-24",
   "features": [
-    { "id": "F01", "name": "Contas e acesso", "wave": 1, "status": "pending", "path": "docs/features/F01-contas-e-acesso", "latestReport": null, "pr": null },
-    { "id": "F02", "name": "Eventos e vitrine", "wave": 2, "status": "pending", "path": "docs/features/F02-eventos-e-vitrine", "latestReport": null, "pr": null },
-    { "id": "F03", "name": "Compra, vagas e gateway", "wave": 3, "status": "pending", "path": "docs/features/F03-compra-e-gateway", "latestReport": null, "pr": null },
-    { "id": "F04", "name": "API de parceiros", "wave": 4, "status": "pending", "path": "docs/features/F04-api-de-parceiros", "latestReport": null, "pr": null },
-    { "id": "F05", "name": "Check-in", "wave": 4, "status": "pending", "path": "docs/features/F05-check-in", "latestReport": null, "pr": null },
-    { "id": "F06", "name": "Cancelamento de evento", "wave": 4, "status": "pending", "path": "docs/features/F06-cancelamento", "latestReport": null, "pr": null },
+    { "id": "F01", "name": "Contas e acesso", "wave": 1, "status": "done", "path": "docs/features/F01-contas-e-acesso", "latestReport": "docs/features/F01-contas-e-acesso/reports/2026-12-24-01.md", "pr": 1 },
+    { "id": "F02", "name": "Eventos e vitrine", "wave": 2, "status": "done", "path": "docs/features/F02-eventos-e-vitrine", "latestReport": "docs/features/F02-eventos-e-vitrine/reports/2026-12-24-01.md", "pr": 2 },
+    { "id": "F03", "name": "Compra, vagas e gateway", "wave": 3, "status": "done", "path": "docs/features/F03-compra-e-gateway", "latestReport": "docs/features/F03-compra-e-gateway/reports/2026-12-24-01.md", "pr": 3 },
+    { "id": "F04", "name": "API de parceiros", "wave": 4, "status": "in_progress", "path": "docs/features/F04-api-de-parceiros", "latestReport": null, "pr": null },
+    { "id": "F05", "name": "Check-in", "wave": 4, "status": "in_progress", "path": "docs/features/F05-check-in", "latestReport": null, "pr": null },
+    { "id": "F06", "name": "Cancelamento de evento", "wave": 4, "status": "in_progress", "path": "docs/features/F06-cancelamento", "latestReport": null, "pr": null },
     { "id": "F07", "name": "Painel do evento", "wave": 5, "status": "pending", "path": "docs/features/F07-painel", "latestReport": null, "pr": null }
   ]
 }
