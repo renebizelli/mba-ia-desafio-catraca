@@ -1,8 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { isValidEmail, normalizeEmail } from '../accounts/email.ts';
 import type { Pool } from '../db.ts';
 import { formatIso } from '../events/dates.ts';
 import { listOnSale } from '../events/repository.ts';
+import { isValidCardNumber, purchaseTicket } from '../tickets/purchase.ts';
 
 export const PARTNER_PREFIX = '/api/partner';
 
@@ -15,6 +17,18 @@ const digest = (value: string): Buffer => createHash('sha256').update(value).dig
 function hasKey(request: FastifyRequest, apiKey: string): boolean {
   const given = request.headers['x-api-key'];
   return typeof given === 'string' && timingSafeEqual(digest(given), digest(apiKey));
+}
+
+/** An id with NUL matches nothing, and the database refuses it as a parameter. */
+const isStorable = (value: string): boolean => !value.includes('\0');
+
+/** The buyer of a purchase request, or null when the body is not valid. */
+function readPurchase(body: unknown): { buyerEmail: string; cardNumber: string } | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { buyerEmail, cardNumber } = body as Record<string, unknown>;
+  if (typeof buyerEmail !== 'string' || !isValidCardNumber(cardNumber)) return null;
+  const email = normalizeEmail(buyerEmail);
+  return isStorable(email) && isValidEmail(email) ? { buyerEmail: email, cardNumber } : null;
 }
 
 /** The partner API: JSON only, with its own key and its own errors. */
@@ -40,6 +54,18 @@ export async function partnerRoutes(api: FastifyInstance, { pool, apiKey }: { po
       availableSeats: event.availableSeats,
     })),
   );
+
+  api.post<{ Params: { eventId: string } }>('/events/:eventId/purchases', async (request, reply) => {
+    const purchase = readPurchase(request.body);
+    if (!purchase) return sendError(reply, 422, 'invalid_request');
+    const { eventId } = request.params;
+    if (!isStorable(eventId)) return sendError(reply, 404, 'event_not_available');
+
+    const result = await purchaseTicket(pool, { ...purchase, eventId, buyerId: null });
+    if (!result.ok) return sendError(reply, result.reason === 'sold_out' ? 409 : 404, result.reason);
+    const { id, code, status } = result.ticket;
+    return reply.code(202).send({ ticketId: id, code, status });
+  });
 }
 
 const notFoundCode = (url: string): string => {
