@@ -4,9 +4,11 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { registerAccountRoutes } from './accounts/routes.ts';
 import type { Config } from './config.ts';
 import type { Pool } from './db.ts';
+import { organizerEventRoutes } from './events/organizer-routes.ts';
+import { registerStorefrontRoutes } from './events/storefront-routes.ts';
 import { html } from './http/html.ts';
 import { sendNotFound, sendPage } from './http/page.ts';
-import { loadSessions, requireRole } from './http/session.ts';
+import { loadSessions } from './http/session.ts';
 
 /** Routes for people: HTML pages with a session. */
 async function registerWeb(web: FastifyInstance, pool: Pool): Promise<void> {
@@ -26,10 +28,8 @@ async function registerWeb(web: FastifyInstance, pool: Pool): Promise<void> {
   });
 
   registerAccountRoutes(web, pool);
-
-  web.get('/', (request, reply) => sendPage(request, reply, { title: 'Eventos', body: html`<p>Nenhum evento à venda.</p>` }));
-  web.get('/organizador', { preHandler: requireRole('organizer') }, (request, reply) =>
-    sendPage(request, reply, { title: 'Meus eventos', body: html`<p>Você ainda não criou eventos.</p>` }));
+  registerStorefrontRoutes(web, pool);
+  await web.register(organizerEventRoutes, { pool });
 }
 
 export async function buildApp(_config: Config, pool: Pool, options: { logger?: boolean } = {}): Promise<FastifyInstance> {
