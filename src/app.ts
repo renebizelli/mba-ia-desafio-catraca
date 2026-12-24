@@ -6,9 +6,11 @@ import type { Config } from './config.ts';
 import type { Pool } from './db.ts';
 import { organizerEventRoutes } from './events/organizer-routes.ts';
 import { registerStorefrontRoutes } from './events/storefront-routes.ts';
+import { startGatewayWorker } from './gateway/worker.ts';
 import { html } from './http/html.ts';
 import { sendNotFound, sendPage } from './http/page.ts';
 import { loadSessions } from './http/session.ts';
+import { participantRoutes } from './tickets/routes.ts';
 
 /** Routes for people: HTML pages with a session. */
 async function registerWeb(web: FastifyInstance, pool: Pool): Promise<void> {
@@ -30,12 +32,15 @@ async function registerWeb(web: FastifyInstance, pool: Pool): Promise<void> {
   registerAccountRoutes(web, pool);
   registerStorefrontRoutes(web, pool);
   await web.register(organizerEventRoutes, { pool });
+  await web.register(participantRoutes, { pool });
 }
 
 export async function buildApp(_config: Config, pool: Pool, options: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? false });
   app.get('/health', { logLevel: 'silent' }, async () => ({ status: 'ok' }));
   await app.register((web) => registerWeb(web, pool));
+  const stopGateway = startGatewayWorker(pool, (error) => app.log.error(error));
+  app.addHook('onClose', stopGateway);
   await app.ready();
   return app;
 }
