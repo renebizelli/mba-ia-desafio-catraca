@@ -1,5 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { Pool } from '../db.ts';
+import { formatIso } from '../events/dates.ts';
+import { listOnSale } from '../events/repository.ts';
 
 export const PARTNER_PREFIX = '/api/partner';
 
@@ -15,7 +18,7 @@ function hasKey(request: FastifyRequest, apiKey: string): boolean {
 }
 
 /** The partner API: JSON only, with its own key and its own errors. */
-export async function partnerRoutes(api: FastifyInstance, { apiKey }: { apiKey: string }): Promise<void> {
+export async function partnerRoutes(api: FastifyInstance, { pool, apiKey }: { pool: Pool; apiKey: string }): Promise<void> {
   // onRequest runs before the body is read, also for unknown routes of the prefix.
   api.addHook('onRequest', async (request, reply) => {
     if (!hasKey(request, apiKey)) return sendError(reply, 401, 'unauthorized');
@@ -27,6 +30,16 @@ export async function partnerRoutes(api: FastifyInstance, { apiKey }: { apiKey: 
     request.log.error(error);
     return sendError(reply, 500, 'internal_error');
   });
+
+  api.get('/events', async () =>
+    (await listOnSale(pool)).map((event) => ({
+      id: event.id,
+      name: event.name,
+      startsAt: formatIso(event.startsAt),
+      priceCents: event.priceCents,
+      availableSeats: event.availableSeats,
+    })),
+  );
 }
 
 const notFoundCode = (url: string): string => {

@@ -43,7 +43,7 @@ export async function buildApp(config: Config, pool: Pool, options: { logger?: b
   });
   app.get('/health', { logLevel: 'silent' }, async () => ({ status: 'ok' }));
   await app.register((web) => registerWeb(web, pool));
-  await app.register(partnerRoutes, { prefix: PARTNER_PREFIX, apiKey: config.partnerApiKey });
+  await app.register(partnerRoutes, { prefix: PARTNER_PREFIX, pool, apiKey: config.partnerApiKey });
   const stopGateway = startGatewayWorker(pool, (error) => app.log.error(error));
   app.addHook('onClose', stopGateway);
   await app.ready();
